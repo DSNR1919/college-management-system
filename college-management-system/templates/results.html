@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% set active_page = 'results' %}
+
+{% block title %}Results — EduManage{% endblock %}
+{% block page_title %}Results{% endblock %}
+{% block page_subtitle %}Enter and review academic results{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-info">
+    <h2>Results & Reports</h2>
+    <p>Manage exam results and GPA calculations</p>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-primary" onclick="openResultModal()"><i class="fa-solid fa-plus"></i> Add Result</button>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div style="display:flex;gap:4px;margin-bottom:20px;background:var(--bg-card);padding:4px;border-radius:var(--radius-md);width:fit-content;border:1px solid var(--border-subtle);">
+  <button class="btn btn-primary btn-sm" id="tab-results" onclick="switchResultTab('results')">Results</button>
+  <button class="btn btn-secondary btn-sm" id="tab-gpa" onclick="switchResultTab('gpa')">GPA Report</button>
+</div>
+
+<!-- Results Tab -->
+<div id="panel-results">
+  <div class="card">
+    <div class="filter-bar">
+      <select class="filter-select" id="res-dept" onchange="loadResults()">
+        <option value="">All Departments</option>
+        <option>Computer Science</option><option>Electronics</option><option>Mechanical</option><option>Civil</option><option>Business Administration</option>
+      </select>
+      <select class="filter-select" id="res-exam" onchange="loadResults()">
+        <option value="">All Exam Types</option>
+        <option value="Mid-Term">Mid-Term</option>
+        <option value="Final">Final</option>
+        <option value="Internal">Internal</option>
+        <option value="Practical">Practical</option>
+      </select>
+      <select class="filter-select" id="res-sem" onchange="loadResults()">
+        <option value="">All Semesters</option>
+        <option value="1">Semester 1</option><option value="2">Semester 2</option><option value="3">Semester 3</option>
+        <option value="4">Semester 4</option><option value="5">Semester 5</option><option value="6">Semester 6</option>
+      </select>
+      <select class="filter-select" id="res-grade" onchange="loadResults()">
+        <option value="">All Grades</option>
+        <option value="A+">A+</option><option value="A">A</option><option value="B+">B+</option>
+        <option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="F">F</option>
+      </select>
+    </div>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead><tr>
+          <th>Student</th><th>Course</th><th>Exam Type</th><th>Semester</th><th>Marks</th><th>Grade</th><th>Grade Points</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="results-table-body">
+          <tr><td colspan="8" style="text-align:center;padding:40px"><div class="loading-spinner"></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination" id="results-pagination"></div>
+  </div>
+</div>
+
+<!-- GPA Tab -->
+<div id="panel-gpa" style="display:none">
+  <div class="card">
+    <div class="filter-bar">
+      <select class="filter-select" id="gpa-sem" onchange="loadGPA()">
+        <option value="">All Semesters</option>
+        <option value="1">Semester 1</option><option value="2">Semester 2</option><option value="3">Semester 3</option>
+        <option value="4">Semester 4</option><option value="5">Semester 5</option><option value="6">Semester 6</option>
+      </select>
+    </div>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead><tr><th>Student</th><th>Department</th><th>Semester</th><th>Subjects</th><th>GPA</th><th>Performance</th></tr></thead>
+        <tbody id="gpa-table-body">
+          <tr><td colspan="6" style="text-align:center;padding:40px"><div class="loading-spinner"></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add Result Modal -->
+<div class="modal-overlay" id="result-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3><i class="fa-solid fa-chart-bar" style="color:var(--purple-light)"></i> Add Result</h3>
+      <button class="modal-close" onclick="closeResultModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid form-grid-2">
+        <div class="form-group"><label class="form-label">Student *</label>
+          <select class="form-control" id="res-student" required><option value="">Select Student</option></select></div>
+        <div class="form-group"><label class="form-label">Course *</label>
+          <select class="form-control" id="res-course" required><option value="">Select Course</option></select></div>
+        <div class="form-group"><label class="form-label">Exam Type *</label>
+          <select class="form-control" id="res-exam-type">
+            <option value="Mid-Term">Mid-Term</option><option value="Final">Final</option><option value="Internal">Internal</option><option value="Practical">Practical</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Semester *</label>
+          <select class="form-control" id="res-semester">
+            <option value="1">Semester 1</option><option value="2">Semester 2</option><option value="3">Semester 3</option>
+            <option value="4">Semester 4</option><option value="5">Semester 5</option><option value="6">Semester 6</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Marks Obtained *</label><input type="number" class="form-control" id="res-marks" min="0" max="100" step="0.1" placeholder="0-100"></div>
+        <div class="form-group"><label class="form-label">Max Marks</label><input type="number" class="form-control" id="res-max-marks" value="100" min="1"></div>
+      </div>
+      <div class="form-group" style="margin-top:12px">
+        <label class="form-label">Remarks</label>
+        <input type="text" class="form-control" id="res-remarks" placeholder="Optional remarks">
+      </div>
+      <div id="grade-preview" style="margin-top:16px;display:none;padding:12px;background:var(--bg-card);border-radius:var(--radius-sm);border:1px solid var(--border-subtle)">
+        <span style="font-size:12px;color:var(--text-muted)">Computed Grade:</span>
+        <span id="grade-preview-val" style="font-size:18px;font-weight:800;margin-left:10px"></span>
+        <span id="gp-preview-val" style="font-size:12px;color:var(--text-muted);margin-left:8px"></span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeResultModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveResult()"><i class="fa-solid fa-check"></i> Save Result</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/results.js') }}"></script>
+<script>
+  loadResults();
+  loadResultDropdowns();
+
+  function switchResultTab(tab) {
+    document.getElementById('panel-results').style.display = tab === 'results' ? '' : 'none';
+    document.getElementById('panel-gpa').style.display = tab === 'gpa' ? '' : 'none';
+    document.getElementById('tab-results').className = tab === 'results' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+    document.getElementById('tab-gpa').className = tab === 'gpa' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+    if (tab === 'gpa') loadGPA();
+  }
+
+  // Live grade preview
+  ['res-marks','res-max-marks'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => {
+      const marks = parseFloat(document.getElementById('res-marks').value);
+      const max = parseFloat(document.getElementById('res-max-marks').value) || 100;
+      if (!isNaN(marks)) {
+        const pct = (marks / max) * 100;
+        const {grade, gp} = computeGrade(pct);
+        const prev = document.getElementById('grade-preview');
+        prev.style.display = '';
+        document.getElementById('grade-preview-val').textContent = grade;
+        document.getElementById('gp-preview-val').textContent = `(${gp} grade points)`;
+      }
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% set active_page = 'attendance' %}
+
+{% block title %}Attendance — EduManage{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+{% block page_subtitle %}Track and manage student attendance{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-info">
+    <h2>Attendance Tracking</h2>
+    <p>Mark and monitor student attendance by course</p>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-primary" onclick="showMarkTab()"><i class="fa-solid fa-clipboard-check"></i> Mark Attendance</button>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div style="display:flex;gap:4px;margin-bottom:20px;background:var(--bg-card);padding:4px;border-radius:var(--radius-md);width:fit-content;border:1px solid var(--border-subtle);">
+  <button class="btn btn-primary btn-sm" id="tab-mark" onclick="switchTab('mark')">Mark Attendance</button>
+  <button class="btn btn-secondary btn-sm" id="tab-summary" onclick="switchTab('summary')">Summary Report</button>
+  <button class="btn btn-secondary btn-sm" id="tab-history" onclick="switchTab('history')">History</button>
+</div>
+
+<!-- Tab: Mark Attendance -->
+<div id="panel-mark">
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-header">
+      <div class="card-title"><div class="title-icon"><i class="fa-solid fa-clipboard-list"></i></div> Select Class</div>
+    </div>
+    <div class="card-body">
+      <div class="form-grid form-grid-2" style="max-width:600px">
+        <div class="form-group">
+          <label class="form-label">Course</label>
+          <select class="form-control" id="att-course" onchange="loadStudentsForCourse()">
+            <option value="">Select Course</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input type="date" class="form-control" id="att-date" onchange="loadStudentsForCourse()">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="attendance-entry-card" style="display:none">
+    <div class="card-header">
+      <div class="card-title"><div class="title-icon"><i class="fa-solid fa-users"></i></div> Mark Attendance</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary btn-sm" onclick="markAll('Present')"><i class="fa-solid fa-check-double" style="color:var(--green)"></i> All Present</button>
+        <button class="btn btn-secondary btn-sm" onclick="markAll('Absent')"><i class="fa-solid fa-xmark" style="color:var(--red)"></i> All Absent</button>
+        <button class="btn btn-success btn-sm" onclick="submitAttendance()"><i class="fa-solid fa-save"></i> Save</button>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead><tr>
+          <th>#</th><th>Student ID</th><th>Name</th><th>Department</th>
+          <th style="color:var(--green)">Present</th>
+          <th style="color:var(--red)">Absent</th>
+          <th style="color:var(--amber)">Late</th>
+        </tr></thead>
+        <tbody id="attendance-mark-body">
+          <tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted)">Select a course and date to begin</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Tab: Summary -->
+<div id="panel-summary" style="display:none">
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-header">
+      <div class="card-title"><div class="title-icon"><i class="fa-solid fa-chart-pie"></i></div> Attendance Summary</div>
+    </div>
+    <div class="filter-bar">
+      <select class="filter-select" id="sum-course" onchange="loadSummary()">
+        <option value="">All Courses</option>
+      </select>
+    </div>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead><tr>
+          <th>Student</th><th>Course</th><th>Total Classes</th><th>Present</th><th>Absent</th><th>Late</th><th>Attendance %</th>
+        </tr></thead>
+        <tbody id="summary-body">
+          <tr><td colspan="7" style="text-align:center;padding:40px"><div class="loading-spinner"></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Tab: History -->
+<div id="panel-history" style="display:none">
+  <div class="card">
+    <div class="filter-bar">
+      <div class="filter-group">
+        <i class="fa-solid fa-search filter-icon"></i>
+        <input type="text" class="filter-input" id="hist-search" placeholder="Search student...">
+      </div>
+      <select class="filter-select" id="hist-course" onchange="loadHistory()">
+        <option value="">All Courses</option>
+      </select>
+      <input type="date" class="filter-select" id="hist-from" onchange="loadHistory()">
+      <input type="date" class="filter-select" id="hist-to" onchange="loadHistory()">
+      <button class="btn btn-secondary btn-sm" onclick="loadHistory()"><i class="fa-solid fa-filter"></i> Filter</button>
+    </div>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead><tr><th>Date</th><th>Student</th><th>Course</th><th>Status</th></tr></thead>
+        <tbody id="history-body">
+          <tr><td colspan="4" style="text-align:center;padding:40px"><div class="loading-spinner"></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination" id="history-pagination"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/attendance.js') }}"></script>
+<script>
+  initAttendancePage();
+
+  function switchTab(tab) {
+    ['mark','summary','history'].forEach(t => {
+      document.getElementById('panel-' + t).style.display = t === tab ? '' : 'none';
+      const btn = document.getElementById('tab-' + t);
+      btn.className = t === tab ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+    });
+    if (tab === 'summary') loadSummary();
+    if (tab === 'history') loadHistory();
+  }
+
+  function showMarkTab() { switchTab('mark'); }
+</script>
+{% endblock %}

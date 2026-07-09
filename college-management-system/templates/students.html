@@ -1,0 +1,204 @@
+{% extends 'base.html' %}
+{% set active_page = 'students' %}
+
+{% block title %}Students — EduManage{% endblock %}
+{% block page_title %}Students{% endblock %}
+{% block page_subtitle %}Manage student records and profiles{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-info">
+    <h2>Student Management</h2>
+    <p id="student-count-label">Loading...</p>
+  </div>
+  <div class="page-actions">
+    <div class="view-toggle">
+      <button class="view-btn active" id="btn-table-view" onclick="setView('table')"><i class="fa-solid fa-table"></i> Table</button>
+      <button class="view-btn" id="btn-card-view" onclick="setView('card')"><i class="fa-solid fa-grip"></i> Cards</button>
+    </div>
+    <button class="btn btn-primary" onclick="openStudentModal()"><i class="fa-solid fa-plus"></i> Add Student</button>
+  </div>
+</div>
+
+<div class="card">
+  <!-- Filter Bar -->
+  <div class="filter-bar">
+    <div class="filter-group">
+      <i class="fa-solid fa-search filter-icon"></i>
+      <input type="text" class="filter-input" id="student-search" placeholder="Search students..." oninput="debounce(loadStudents, 400)()">
+    </div>
+    <select class="filter-select" id="student-dept" onchange="loadStudents()">
+      <option value="">All Departments</option>
+      <option>Computer Science</option>
+      <option>Electronics</option>
+      <option>Mechanical</option>
+      <option>Civil</option>
+      <option>Business Administration</option>
+    </select>
+    <select class="filter-select" id="student-sem" onchange="loadStudents()">
+      <option value="">All Semesters</option>
+      <option value="1">Semester 1</option>
+      <option value="2">Semester 2</option>
+      <option value="3">Semester 3</option>
+      <option value="4">Semester 4</option>
+      <option value="5">Semester 5</option>
+      <option value="6">Semester 6</option>
+    </select>
+    <select class="filter-select" id="student-status" onchange="loadStudents()">
+      <option value="">All Statuses</option>
+      <option>Active</option>
+      <option>Inactive</option>
+      <option>Graduated</option>
+      <option>Suspended</option>
+    </select>
+    <button class="btn btn-secondary btn-sm" onclick="clearStudentFilters()"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+  </div>
+
+  <!-- Table View -->
+  <div id="view-table">
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Student</th>
+            <th>Department</th>
+            <th>Semester</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="students-table-body">
+          <tr><td colspan="8" style="text-align:center;padding:40px"><div class="loading-spinner"></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination" id="students-pagination"></div>
+  </div>
+
+  <!-- Card View -->
+  <div id="view-card" style="display:none">
+    <div style="padding:20px">
+      <div class="grid-auto" id="students-card-grid"></div>
+      <div class="pagination" id="students-card-pagination"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Student Modal -->
+<div class="modal-overlay" id="student-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3><i class="fa-solid fa-user-graduate" style="color:var(--purple-light)"></i> <span id="student-modal-title">Add Student</span></h3>
+      <button class="modal-close" onclick="closeStudentModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <form id="student-form" class="form-grid">
+        <div class="form-grid form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Full Name *</label>
+            <input type="text" class="form-control" id="stu-name" placeholder="Enter full name" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address *</label>
+            <input type="email" class="form-control" id="stu-email" placeholder="student@college.edu" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input type="tel" class="form-control" id="stu-phone" placeholder="+91 98765 43210">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date of Birth</label>
+            <input type="date" class="form-control" id="stu-dob">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Department *</label>
+            <select class="form-control" id="stu-dept" required>
+              <option value="">Select Department</option>
+              <option>Computer Science</option>
+              <option>Electronics</option>
+              <option>Mechanical</option>
+              <option>Civil</option>
+              <option>Business Administration</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Semester *</label>
+            <select class="form-control" id="stu-semester" required>
+              <option value="">Select Semester</option>
+              <option value="1">Semester 1</option>
+              <option value="2">Semester 2</option>
+              <option value="3">Semester 3</option>
+              <option value="4">Semester 4</option>
+              <option value="5">Semester 5</option>
+              <option value="6">Semester 6</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Enrollment Date</label>
+            <input type="date" class="form-control" id="stu-enroll">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select class="form-control" id="stu-status">
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+              <option value="Graduated">Graduated</option>
+              <option value="Suspended">Suspended</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Address</label>
+          <textarea class="form-control" id="stu-address" rows="2" placeholder="Enter address"></textarea>
+        </div>
+        <div class="form-grid form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Guardian Name</label>
+            <input type="text" class="form-control" id="stu-guardian" placeholder="Parent/Guardian name">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Guardian Phone</label>
+            <input type="tel" class="form-control" id="stu-guardian-phone" placeholder="+91 98765 43210">
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeStudentModal()">Cancel</button>
+      <button class="btn btn-primary" id="student-save-btn" onclick="saveStudent()"><i class="fa-solid fa-check"></i> Save Student</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/students.js') }}"></script>
+<script>
+  let currentView = 'table';
+  let currentPage = 1;
+  const perPage = 10;
+
+  function setView(view) {
+    currentView = view;
+    document.getElementById('view-table').style.display = view === 'table' ? '' : 'none';
+    document.getElementById('view-card').style.display = view === 'card' ? '' : 'none';
+    document.getElementById('btn-table-view').classList.toggle('active', view === 'table');
+    document.getElementById('btn-card-view').classList.toggle('active', view === 'card');
+    loadStudents();
+  }
+
+  function clearStudentFilters() {
+    document.getElementById('student-search').value = '';
+    document.getElementById('student-dept').value = '';
+    document.getElementById('student-sem').value = '';
+    document.getElementById('student-status').value = '';
+    currentPage = 1;
+    loadStudents();
+  }
+
+  loadStudents();
+</script>
+{% endblock %}
