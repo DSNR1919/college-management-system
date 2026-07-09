@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% set active_page = 'faculty' %}
+
+{% block title %}Faculty — EduManage{% endblock %}
+{% block page_title %}Faculty{% endblock %}
+{% block page_subtitle %}Manage faculty members and assignments{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-info">
+    <h2>Faculty Directory</h2>
+    <p id="faculty-count-label">Loading...</p>
+  </div>
+  <div class="page-actions">
+    <div class="view-toggle">
+      <button class="view-btn active" id="btn-fac-table" onclick="setFacView('table')"><i class="fa-solid fa-table"></i> Table</button>
+      <button class="view-btn" id="btn-fac-card" onclick="setFacView('card')"><i class="fa-solid fa-grip"></i> Cards</button>
+    </div>
+    <button class="btn btn-primary" onclick="openFacultyModal()"><i class="fa-solid fa-plus"></i> Add Faculty</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="filter-bar">
+    <div class="filter-group">
+      <i class="fa-solid fa-search filter-icon"></i>
+      <input type="text" class="filter-input" id="fac-search" placeholder="Search faculty..." oninput="debounce(loadFaculty,400)()">
+    </div>
+    <select class="filter-select" id="fac-dept" onchange="loadFaculty()">
+      <option value="">All Departments</option>
+      <option>Computer Science</option>
+      <option>Electronics</option>
+      <option>Mechanical</option>
+      <option>Civil</option>
+      <option>Business Administration</option>
+    </select>
+    <button class="btn btn-secondary btn-sm" onclick="clearFacultyFilters()"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+  </div>
+
+  <div id="fac-view-table">
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead><tr>
+          <th>ID</th><th>Faculty Member</th><th>Department</th><th>Designation</th><th>Specialization</th><th>Email</th><th>Status</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="faculty-table-body">
+          <tr><td colspan="8" style="text-align:center;padding:40px"><div class="loading-spinner"></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination" id="faculty-pagination"></div>
+  </div>
+
+  <div id="fac-view-card" style="display:none">
+    <div style="padding:20px">
+      <div class="grid-auto" id="faculty-card-grid"></div>
+      <div class="pagination" id="faculty-card-pagination"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Faculty Modal -->
+<div class="modal-overlay" id="faculty-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3><i class="fa-solid fa-chalkboard-user" style="color:var(--teal-light)"></i> <span id="fac-modal-title">Add Faculty</span></h3>
+      <button class="modal-close" onclick="closeFacultyModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid form-grid-2">
+        <div class="form-group"><label class="form-label">Full Name *</label><input type="text" class="form-control" id="fac-name" placeholder="Dr. Jane Doe" required></div>
+        <div class="form-group"><label class="form-label">Email Address *</label><input type="email" class="form-control" id="fac-email" placeholder="jane.doe@college.edu" required></div>
+        <div class="form-group"><label class="form-label">Phone Number</label><input type="tel" class="form-control" id="fac-phone" placeholder="+91 98765 43210"></div>
+        <div class="form-group"><label class="form-label">Department *</label>
+          <select class="form-control" id="fac-dept-modal" required>
+            <option value="">Select Department</option>
+            <option>Computer Science</option><option>Electronics</option><option>Mechanical</option><option>Civil</option><option>Business Administration</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Designation *</label>
+          <select class="form-control" id="fac-designation" required>
+            <option value="">Select Designation</option>
+            <option>Professor</option><option>Associate Professor</option><option>Assistant Professor</option><option>Lecturer</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Specialization</label><input type="text" class="form-control" id="fac-spec" placeholder="e.g. Machine Learning"></div>
+        <div class="form-group"><label class="form-label">Qualification</label><input type="text" class="form-control" id="fac-qual" placeholder="e.g. Ph.D. IIT Delhi"></div>
+        <div class="form-group"><label class="form-label">Joining Date</label><input type="date" class="form-control" id="fac-joining"></div>
+        <div class="form-group"><label class="form-label">Status</label>
+          <select class="form-control" id="fac-status">
+            <option value="Active">Active</option><option value="Inactive">Inactive</option><option value="On Leave">On Leave</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeFacultyModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveFaculty()"><i class="fa-solid fa-check"></i> Save Faculty</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/faculty.js') }}"></script>
+<script>
+  function setFacView(view) {
+    document.getElementById('fac-view-table').style.display = view === 'table' ? '' : 'none';
+    document.getElementById('fac-view-card').style.display = view === 'card' ? '' : 'none';
+    document.getElementById('btn-fac-table').classList.toggle('active', view === 'table');
+    document.getElementById('btn-fac-card').classList.toggle('active', view === 'card');
+    loadFaculty();
+  }
+  function clearFacultyFilters() {
+    document.getElementById('fac-search').value = '';
+    document.getElementById('fac-dept').value = '';
+    loadFaculty();
+  }
+  loadFaculty();
+</script>
+{% endblock %}

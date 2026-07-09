@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="EduManage College Management System — User Registration Portal">
+  <title>Register — EduManage</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    /* Specific styling for Authentication Pages (Login/Register) */
+    body.auth-body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: #080c1e;
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(124, 58, 237, 0.15) 0%, transparent 45%),
+        radial-gradient(circle at 90% 80%, rgba(6, 182, 212, 0.12) 0%, transparent 40%);
+      padding: 20px;
+    }
+
+    .auth-container {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(255, 255, 255, 0.02);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-xl);
+      padding: 44px 40px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), 0 0 40px rgba(124, 58, 237, 0.1);
+      position: relative;
+      overflow: hidden;
+      animation: fadeInUp 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .auth-container::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: var(--grad-primary);
+    }
+
+    .auth-header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .auth-logo {
+      width: 56px;
+      height: 56px;
+      background: var(--grad-primary);
+      border-radius: var(--radius-md);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-glow);
+      animation: pulse 3s infinite;
+    }
+
+    .auth-header h2 {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.5px;
+    }
+
+    .auth-header p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+
+    .auth-form-group {
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    .auth-input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .auth-input-icon {
+      position: absolute;
+      left: 16px;
+      color: var(--text-muted);
+      font-size: 14px;
+      transition: var(--transition-fast);
+    }
+
+    .auth-control {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+      padding: 14px 16px 14px 44px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      transition: var(--transition);
+    }
+
+    .auth-control:focus {
+      outline: none;
+      border-color: var(--purple-light);
+      background: rgba(124, 58, 237, 0.05);
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
+    }
+
+    .auth-control:focus + .auth-input-icon {
+      color: var(--purple-light);
+    }
+
+    .password-toggle {
+      position: absolute;
+      right: 16px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 14px;
+      transition: var(--transition-fast);
+    }
+
+    .password-toggle:hover {
+      color: var(--text-primary);
+    }
+
+    .auth-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      box-shadow: 0 4px 20px rgba(124, 58, 237, 0.3);
+      margin-top: 10px;
+    }
+
+    .auth-footer {
+      text-align: center;
+      margin-top: 28px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .auth-footer a {
+      color: var(--purple-light);
+      font-weight: 600;
+      transition: var(--transition-fast);
+    }
+
+    .auth-footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body class="auth-body">
+
+  <div class="auth-container">
+    <div class="auth-header">
+      <div class="auth-logo">🎓</div>
+      <h2>Create Account</h2>
+      <p>Join the EduManage campus management network</p>
+    </div>
+
+    <form id="register-form">
+      <div class="auth-form-group">
+        <label class="form-label" style="margin-bottom:6px">Username</label>
+        <div class="auth-input-wrapper">
+          <input type="text" class="auth-control" id="reg-user" placeholder="Choose a username" required autofocus autocomplete="username">
+          <i class="fa-solid fa-user auth-input-icon"></i>
+        </div>
+      </div>
+
+      <div class="auth-form-group">
+        <label class="form-label" style="margin-bottom:6px">Email Address</label>
+        <div class="auth-input-wrapper">
+          <input type="email" class="auth-control" id="reg-email" placeholder="name@college.edu" required autocomplete="email">
+          <i class="fa-solid fa-envelope auth-input-icon"></i>
+        </div>
+      </div>
+
+      <div class="auth-form-group">
+        <label class="form-label" style="margin-bottom:6px">Account Type / Role</label>
+        <div class="auth-input-wrapper">
+          <select class="auth-control" id="reg-role" style="padding-left: 44px; appearance: none; background-image: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%2364748b%22 stroke-width=%222%22%3E%3Cpolyline points=%226,9 12,15 18,9%22%3E%3C/polyline%3E%3C/svg%3E'); background-repeat: no-repeat; background-position: right 16px center;" required>
+            <option value="Admin">Administrator</option>
+            <option value="Faculty">Faculty / Teacher</option>
+            <option value="Student">Student</option>
+          </select>
+          <i class="fa-solid fa-users-gear auth-input-icon"></i>
+        </div>
+      </div>
+
+      <div class="auth-form-group">
+        <label class="form-label" style="margin-bottom:6px">Password</label>
+        <div class="auth-input-wrapper">
+          <input type="password" class="auth-control" id="reg-pass" placeholder="Create strong password" required autocomplete="new-password">
+          <i class="fa-solid fa-lock auth-input-icon"></i>
+          <button type="button" class="password-toggle" id="pass-toggle" onclick="togglePass()">
+            <i class="fa-solid fa-eye"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary auth-btn" id="reg-btn">
+        <i class="fa-solid fa-user-plus"></i> Create Account
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      Already have an account? <a href="/login">Sign In</a>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script>
+    function togglePass() {
+      const passField = document.getElementById('reg-pass');
+      const toggleBtn = document.getElementById('pass-toggle').querySelector('i');
+      if (passField.type === 'password') {
+        passField.type = 'text';
+        toggleBtn.className = 'fa-solid fa-eye-slash';
+      } else {
+        passField.type = 'password';
+        toggleBtn.className = 'fa-solid fa-eye';
+      }
+    }
+
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('reg-user').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const role = document.getElementById('reg-role').value;
+      const password = document.getElementById('reg-pass').value;
+
+      const btn = document.getElementById('reg-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Creating...';
+
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, email, role, password })
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        toast('error', 'Registration Failed', data.error || 'Server error');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-user-plus"></i> Create Account';
+        return;
+      }
+
+      toast('success', 'Registered Successfully', 'Redirecting to login...');
+      setTimeout(() => {
+        window.location.href = '/login';
+      }, 1200);
+    });
+  </script>
+</body>
+</html>

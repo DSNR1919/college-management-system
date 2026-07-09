@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+{% set active_page = 'dashboard' %}
+
+{% block title %}Dashboard — EduManage{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Real-time overview of your college{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-info">
+    <h2>College Overview</h2>
+    <p>Live statistics and performance metrics</p>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-secondary" onclick="refreshDashboard()"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+    <button class="btn btn-primary" onclick="window.location='/students';"><i class="fa-solid fa-plus"></i> Add Student</button>
+  </div>
+</div>
+
+<!-- Stats Grid -->
+<div class="stats-grid" id="stats-grid">
+  <div class="stat-card purple animate-in delay-1">
+    <div class="stat-card-top">
+      <div class="stat-icon purple"><i class="fa-solid fa-user-graduate"></i></div>
+      <div class="stat-trend up"><i class="fa-solid fa-arrow-up"></i> Active</div>
+    </div>
+    <div class="stat-value" id="stat-students">—</div>
+    <div class="stat-label">Total Active Students</div>
+  </div>
+  <div class="stat-card teal animate-in delay-2">
+    <div class="stat-card-top">
+      <div class="stat-icon teal"><i class="fa-solid fa-chalkboard-user"></i></div>
+      <div class="stat-trend up"><i class="fa-solid fa-arrow-up"></i> Active</div>
+    </div>
+    <div class="stat-value" id="stat-faculty">—</div>
+    <div class="stat-label">Total Faculty Members</div>
+  </div>
+  <div class="stat-card pink animate-in delay-3">
+    <div class="stat-card-top">
+      <div class="stat-icon pink"><i class="fa-solid fa-book-open"></i></div>
+      <div class="stat-trend up"><i class="fa-solid fa-check"></i> Live</div>
+    </div>
+    <div class="stat-value" id="stat-courses">—</div>
+    <div class="stat-label">Active Courses</div>
+  </div>
+  <div class="stat-card amber animate-in delay-4">
+    <div class="stat-card-top">
+      <div class="stat-icon amber"><i class="fa-solid fa-clipboard-check"></i></div>
+      <div class="stat-trend up"><i class="fa-solid fa-arrow-up"></i> This Month</div>
+    </div>
+    <div class="stat-value" id="stat-attendance">—</div>
+    <div class="stat-label">Attendance Rate</div>
+  </div>
+</div>
+
+<!-- Row 2: Charts -->
+<div class="grid-2" style="margin-bottom:20px">
+  <div class="card animate-in">
+    <div class="card-header">
+      <div class="card-title">
+        <div class="title-icon"><i class="fa-solid fa-building-columns"></i></div>
+        Department Distribution
+      </div>
+    </div>
+    <div class="card-body" id="dept-chart"><div class="loading-spinner"></div></div>
+  </div>
+
+  <div class="card animate-in delay-1">
+    <div class="card-header">
+      <div class="card-title">
+        <div class="title-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+        Grade Distribution
+      </div>
+    </div>
+    <div class="card-body" id="grade-chart"><div class="loading-spinner"></div></div>
+  </div>
+</div>
+
+<!-- Row 3 -->
+<div class="grid-2">
+  <div class="card animate-in">
+    <div class="card-header">
+      <div class="card-title">
+        <div class="title-icon"><i class="fa-solid fa-user-plus"></i></div>
+        Recent Admissions
+      </div>
+      <a href="/students" class="btn btn-secondary btn-sm">View All</a>
+    </div>
+    <div class="card-body" id="recent-students"><div class="loading-spinner"></div></div>
+  </div>
+
+  <div class="card animate-in delay-1">
+    <div class="card-header">
+      <div class="card-title">
+        <div class="title-icon"><i class="fa-solid fa-trophy"></i></div>
+        Top Enrolled Courses
+      </div>
+      <a href="/courses" class="btn btn-secondary btn-sm">View All</a>
+    </div>
+    <div class="card-body" id="top-courses"><div class="loading-spinner"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/students.js') }}"></script>
+<script>
+  loadDashboard();
+
+  function refreshDashboard() {
+    document.querySelectorAll('.card-body').forEach(el => el.innerHTML = '<div class="loading-spinner"></div>');
+    ['stat-students','stat-faculty','stat-courses','stat-attendance'].forEach(id => {
+      document.getElementById(id).textContent = '—';
+    });
+    setTimeout(loadDashboard, 300);
+  }
+
+  async function loadDashboard() {
+    const data = await api('/api/dashboard');
+    if (!data) return;
+
+    // Stats with animation
+    animateNumber('stat-students', data.total_students);
+    animateNumber('stat-faculty', data.total_faculty);
+    animateNumber('stat-courses', data.total_courses);
+    document.getElementById('stat-attendance').textContent = data.attendance_rate + '%';
+
+    // Sidebar badge
+    const badge = document.getElementById('sidebar-student-count');
+    if (badge) badge.textContent = data.total_students;
+
+    // Department chart
+    const deptEl = document.getElementById('dept-chart');
+    const maxDept = Math.max(...data.department_distribution.map(d => d.count));
+    deptEl.innerHTML = data.department_distribution.map(d => `
+      <div class="chart-bar-item">
+        <div class="chart-bar-label">${d.department}</div>
+        <div class="chart-bar-track"><div class="chart-bar-fill" style="width:0%" data-width="${(d.count/maxDept*100).toFixed(0)}%"></div></div>
+        <div class="chart-bar-val">${d.count}</div>
+      </div>
+    `).join('');
+    setTimeout(() => deptEl.querySelectorAll('.chart-bar-fill').forEach(b => b.style.width = b.dataset.width), 100);
+
+    // Grade chart
+    const gradeEl = document.getElementById('grade-chart');
+    const maxGrade = Math.max(...data.grade_distribution.map(g => g.count));
+    const gradeColors = {'A+':'var(--green)','A':'var(--teal)','B+':'var(--purple-light)','B':'var(--purple)','C':'var(--amber)','D':'#f97316','F':'var(--red)'};
+    gradeEl.innerHTML = data.grade_distribution.map(g => `
+      <div class="chart-bar-item">
+        <div class="chart-bar-label">Grade ${g.grade}</div>
+        <div class="chart-bar-track"><div class="chart-bar-fill" style="width:0%;background:${gradeColors[g.grade]||'var(--purple)'}" data-width="${(g.count/maxGrade*100).toFixed(0)}%"></div></div>
+        <div class="chart-bar-val">${g.count}</div>
+      </div>
+    `).join('');
+    setTimeout(() => gradeEl.querySelectorAll('.chart-bar-fill').forEach(b => b.style.width = b.dataset.width), 100);
+
+    // Recent students
+    const recEl = document.getElementById('recent-students');
+    recEl.innerHTML = (data.recent_students || []).map(s => `
+      <div class="activity-item">
+        <div class="avatar" style="background:${randomGrad()}">${s.name.charAt(0)}</div>
+        <div class="activity-info">
+          <h4>${s.name}</h4>
+          <p>${s.department} &bull; Semester ${s.semester}</p>
+        </div>
+        <span class="badge badge-${s.status.toLowerCase()}">${s.status}</span>
+      </div>
+    `).join('') || '<div class="empty-state"><p>No recent students</p></div>';
+
+    // Top courses
+    const topEl = document.getElementById('top-courses');
+    const maxEnrolled = Math.max(...(data.top_courses||[]).map(c => c.enrolled));
+    topEl.innerHTML = (data.top_courses || []).map(c => `
+      <div class="chart-bar-item">
+        <div class="chart-bar-label" title="${c.course_name}">${c.course_name}</div>
+        <div class="chart-bar-track"><div class="chart-bar-fill" style="width:0%" data-width="${maxEnrolled > 0 ? (c.enrolled/maxEnrolled*100).toFixed(0) : 0}%"></div></div>
+        <div class="chart-bar-val">${c.enrolled}</div>
+      </div>
+    `).join('') || '<div class="empty-state"><p>No data</p></div>';
+    setTimeout(() => topEl.querySelectorAll('.chart-bar-fill').forEach(b => b.style.width = b.dataset.width), 100);
+  }
+
+  function animateNumber(id, target) {
+    const el = document.getElementById(id);
+    let start = 0;
+    const step = Math.ceil(target / 40);
+    const timer = setInterval(() => {
+      start = Math.min(start + step, target);
+      el.textContent = start;
+      if (start >= target) clearInterval(timer);
+    }, 30);
+  }
+
+  function randomGrad() {
+    const grads = ['var(--grad-primary)','var(--grad-secondary)','var(--grad-success)','var(--grad-warning)'];
+    return grads[Math.floor(Math.random() * grads.length)];
+  }
+</script>
+{% endblock %}
